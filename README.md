@@ -1,6 +1,6 @@
 # Options Variables Dataset Generator
 
-This project computes a set of **options-derived variables around earnings events** for multiple tickers.  
+This project computes a set of **options-derived variables around earnings events for multiple tickers**.  
 It processes option and stock data, calculates several metrics (IV skew, IV kurtosis, liquidity, gamma exposure, etc.), and outputs a **final dataset in CSV format**.
 
 ---
@@ -24,26 +24,48 @@ project/
 
 ```
 
-### Data folders
+---
+
+# Required Folder Setup
+
+Before running the project, create the following folders manually:
+
+```
+
+options/options_data
+options/stock_daily
+results
+
+````
+
+Example command:
+
+```bash
+mkdir -p options/options_data
+mkdir -p options/stock_daily
+mkdir -p results
+````
+
+These folders are required because the project expects to read and write files from them.
+
+---
+
+# Data folders
 
 The project expects the **input datasets inside the `options` directory**:
 
 ```
-
 options/
 │
 ├── options_data/     # Options parquet files
 └── stock_daily/      # Stock CSV files
-
 ```
 
-Example file naming:
+### Example file naming
 
 ```
-
 options/options_data/AAPL_options_with_oi.parquet
 options/stock_daily/AAPL_full_1day_adjsplitdiv.csv
-
 ```
 
 ---
@@ -53,23 +75,21 @@ options/stock_daily/AAPL_full_1day_adjsplitdiv.csv
 After execution, the script generates the dataset:
 
 ```
-
 results/variables_df.csv
-
-````
+```
 
 This file contains the following variables:
 
-- `timestamp`
-- `iv_skew`
-- `iv_kurtosis`
-- `otm/atm`
-- `liquidity`
-- `iv_event_rank`
-- `volume_event_rank`
-- `net_gamma`
-- `hist_move`
-- `ticker`
+* `timestamp`
+* `iv_skew`
+* `iv_kurtosis`
+* `otm/atm`
+* `liquidity`
+* `iv_event_rank`
+* `volume_event_rank`
+* `net_gamma`
+* `hist_move`
+* `ticker`
 
 ---
 
@@ -79,7 +99,7 @@ This file contains the following variables:
 
 ```bash
 conda create -n options-env python=3.10
-````
+```
 
 Activate the environment:
 
@@ -135,8 +155,6 @@ If stock data is missing for a ticker, the script will notify it and skip that t
 
 # Variables Calculated
 
-The project computes the following options metrics:
-
 | Variable                 | Description                                                                               |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
 | **IV Skew**              | Relative difference between 25-delta put and call implied volatility normalized by ATM IV |
@@ -154,24 +172,26 @@ All variables are calculated **four trading days before earnings announcements**
 
 # Notes
 
-* The code suppresses warnings related to:
+The code suppresses warnings related to:
 
-  * `FutureWarning`
-  * `SettingWithCopyWarning`
-* Options data must include fields such as:
+* `FutureWarning`
+* `SettingWithCopyWarning`
 
-  * `delta`
-  * `gamma`
-  * `volume`
-  * `implied_vol`
-  * `open_interest`
-  * `moneyness`
-  * `earnings_date`
-  * `timestamp`
-* Stock data must include:
+### Options data must include fields such as:
 
-  * `date`
-  * `close`
+* `delta`
+* `gamma`
+* `volume`
+* `implied_vol`
+* `open_interest`
+* `moneyness`
+* `earnings_date`
+* `timestamp`
+
+### Stock data must include:
+
+* `date`
+* `close`
 
 ---
 
@@ -190,12 +210,3 @@ Typical dependencies include:
 * pandas-market-calendars
 
 ```
-
-If you want, I can also give you a **more professional README (GitHub-quality)** with:
-
-- badges  
-- automatic `conda` environment creation (`environment.yml`)  
-- example dataset preview  
-- faster setup instructions.
-```
-
