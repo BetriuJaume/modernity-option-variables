@@ -1,7 +1,7 @@
 # Options Variables Dataset Generator
 
 This project computes a set of **options-derived variables around earnings events for multiple tickers**.  
-It processes options and stock datasets, calculates several financial metrics (IV skew, IV kurtosis, liquidity, gamma exposure, etc.), and produces a **single dataset containing all variables per earnings event**.
+It processes options and stock datasets, calculates several financial metrics (IV skew, IV kurtosis, liquidity, gamma exposure, momentum, etc.), and produces a **single dataset containing all variables per earnings event**.
 
 The final dataset is saved as a CSV file and can be used for **quantitative research, modeling, or backtesting strategies around earnings events**.
 
@@ -29,7 +29,8 @@ src/options_dataset_generator
 │       ├── volume.py       # OTM/ATM volume ratio, volume rank
 │       ├── liquidity.py    # Bid–ask liquidity metric
 │       ├── gamma.py        # Net gamma exposure
-│       └── historical_move.py
+│       ├── historical_move.py
+│       └── momentum.py     # Pre-earnings price momentum
 │
 ├── infrastructure/
 │   ├── calendar.py         # Trading-day calendar utilities
@@ -181,6 +182,7 @@ Output columns:
 | `volume_event_rank` | Rank of ATM option volume vs previous events |
 | `net_gamma` | Net gamma exposure scaled by market cap |
 | `hist_move` | Median stock move over previous earnings cycles |
+| `momentum` | Stock return from approximately 30 calendar days before the pre-earnings observation date to the observation date |
 | `ticker` | Stock ticker |
 
 All variables are calculated **four trading days before earnings announcements**.
@@ -231,6 +233,7 @@ Typical dependencies include:
 * numpy
 * pandas-market-calendars
 * pyyaml
+* pyarrow
 
 ---
 
@@ -341,6 +344,25 @@ Serves as a **historical realized move benchmark**.
 
 ---
 
+## Momentum
+
+Pre-earnings price momentum measured approximately one month before the observation date.
+
+The variable is defined as the stock return between:
+
+* the close on the **pre-earnings observation date** (four trading days before earnings)
+* the close on the **first trading day corresponding to approximately 30 calendar days earlier**
+
+Momentum formula:
+
+```
+(price_t − price_1m_ago) / price_1m_ago
+```
+
+This variable captures the **recent trend of the underlying stock prior to the earnings event**.
+
+---
+
 # Development Notes
 
 Key design principles:
@@ -367,4 +389,5 @@ Potential enhancements:
 # License
 
 Internal research use.
+
 
