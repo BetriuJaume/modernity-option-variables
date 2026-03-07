@@ -1,0 +1,8 @@
+paths:
+  options_dir: data/raw/options_data
+  stocks_dir: data/raw/stock_daily
+  output_file: data/processed/variables_df.csv
+
+pipeline:
+  file_pattern_options: "{ticker}_options_with_oi.parquet"
+  file_pattern_stocks: "{ticker}_full_1day_adjsplitdiv.csv"

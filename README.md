@@ -1,206 +1,228 @@
 # Options Variables Dataset Generator
 
 This project computes a set of **options-derived variables around earnings events for multiple tickers**.  
-It processes option and stock data, calculates several metrics (IV skew, IV kurtosis, liquidity, gamma exposure, etc.), and outputs a **final dataset in CSV format**.
+It processes options and stock datasets, calculates several financial metrics (IV skew, IV kurtosis, liquidity, gamma exposure, etc.), and produces a **single dataset containing all variables per earnings event**.
+
+The final dataset is saved as a CSV file and can be used for **quantitative research, modeling, or backtesting strategies around earnings events**.
 
 ---
 
-# Project Structure
+# Project Architecture
+
+The repository follows a **layered architecture** to separate responsibilities:
+
+```
+
+src/options_dataset_generator
+│
+├── main.py                 # CLI entrypoint
+├── config.py               # Configuration loader
+│
+├── application/
+│   └── pipeline.py         # Orchestrates the workflow
+│
+├── domain/
+│   ├── models.py           # Dataset schema definitions
+│   └── variables/
+│       ├── **init**.py     # Variable computation interface
+│       ├── iv.py           # IV skew, IV kurtosis, IV rank
+│       ├── volume.py       # OTM/ATM volume ratio, volume rank
+│       ├── liquidity.py    # Bid–ask liquidity metric
+│       ├── gamma.py        # Net gamma exposure
+│       └── historical_move.py
+│
+├── infrastructure/
+│   ├── calendar.py         # Trading-day calendar utilities
+│   ├── loaders.py          # Data loading and preprocessing
+│   ├── writers.py          # Dataset writing utilities
+│   └── paths.py            # Filesystem path helpers
+│
+└── utils/
+└── dates.py            # Generic date helpers
+
+```
+
+This architecture keeps responsibilities clearly separated:
+
+| Layer | Responsibility |
+|------|------|
+| **main** | CLI entrypoint |
+| **application** | Workflow orchestration |
+| **domain** | Financial logic and variable computation |
+| **infrastructure** | IO, calendars, filesystem |
+| **utils** | Small reusable helpers |
+
+---
+
+# Folder Structure
 
 ```
 
 project/
 │
-├── main.py
-├── helpers.py
-├── variable_functions.py
+├── configs/
+│   └── default.yml
+│
+├── data/
+│   ├── raw/
+│   │   ├── options_data/
+│   │   └── stock_daily/
+│   │
+│   └── processed/
+│       └── variables_df.csv
+│
+├── scripts/
+│   └── run_pipeline.sh
+│
+├── src/
+│   └── options_dataset_generator/
+│
+├── tests/
+│
 ├── requirements.txt
-│
-├── options/
-│   ├── options_data/
-│   └── stock_daily/
-│
-└── results/
+└── README.md
 
 ```
 
 ---
 
-# Required Folder Setup
+# Input Data
 
-Before running the project, create the following folders manually:
+The pipeline expects two datasets:
+
+### Options data
+
+Stored in:
 
 ```
 
-options/options_data
-options/stock_daily
-results
+data/raw/options_data
 
-````
+```
 
-Example command:
+Example filename:
 
-```bash
-mkdir -p options/options_data
-mkdir -p options/stock_daily
-mkdir -p results
-````
+```
 
-These folders are required because the project expects to read and write files from them.
+AAPL_options_with_oi.parquet
+
+```
+
+Expected columns include:
+
+| Column | Description |
+|------|------|
+| `timestamp` | Option snapshot timestamp |
+| `earnings_date` | Earnings announcement date |
+| `expiration` | Option expiration |
+| `right` | CALL or PUT |
+| `delta` | Option delta |
+| `gamma` | Option gamma |
+| `volume` | Trading volume |
+| `implied_vol` | Implied volatility |
+| `open_interest` | Open interest |
+| `moneyness` | ATM / OTM indicator |
+| `moneyness_pct` | Relative strike distance |
+| `bid` | Bid price |
+| `ask` | Ask price |
+| `strike` | Strike price |
+| `underlying_price` | Underlying stock price |
+| `market_cap` | Company market capitalization |
 
 ---
 
-# Data folders
+### Stock data
 
-The project expects the **input datasets inside the `options` directory**:
-
-```
-options/
-│
-├── options_data/     # Options parquet files
-└── stock_daily/      # Stock CSV files
-```
-
-### Example file naming
+Stored in:
 
 ```
-options/options_data/AAPL_options_with_oi.parquet
-options/stock_daily/AAPL_full_1day_adjsplitdiv.csv
+
+data/raw/stock_daily
+
 ```
+
+Example filename:
+
+```
+
+AAPL_full_1day_adjsplitdiv.csv
+
+```
+
+Expected columns:
+
+| Column | Description |
+|------|------|
+| `date` | Trading date |
+| `close` | Adjusted closing price |
 
 ---
 
-# Output
+# Output Dataset
 
-After execution, the script generates the dataset:
-
-```
-results/variables_df.csv
-```
-
-This file contains the following variables:
-
-* `timestamp`
-* `iv_skew`
-* `iv_kurtosis`
-* `otm/atm`
-* `liquidity`
-* `iv_event_rank`
-* `volume_event_rank`
-* `net_gamma`
-* `hist_move`
-* `ticker`
-
----
-
-# Environment Setup
-
-## 1. Create Conda Environment
-
-```bash
-conda create -n options-env python=3.10
-```
-
-Activate the environment:
-
-```bash
-conda activate options-env
-```
-
----
-
-## 2. Install Dependencies
-
-Inside the conda environment install the required Python packages using **pip**:
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# Running the Project
-
-Execute the main script:
-
-```bash
-python main.py
-```
-
-The script will:
-
-1. Read tickers from the `options/options_data` folder
-2. Load the corresponding options and stock datasets
-3. Compute the variables
-4. Merge all results into a single dataset
-5. Save the dataset to:
+After execution the pipeline produces:
 
 ```
-results/variables_df.csv
-```
 
-During execution, the console will display the tickers being processed.
-
-Example output:
+data/processed/variables_df.csv
 
 ```
-Processing ticker AAPL
-Processing ticker MSFT
-Processing ticker NVDA
-```
 
-If stock data is missing for a ticker, the script will notify it and skip that ticker.
+Output columns:
 
----
-
-# Variables Calculated
-
-| Variable                 | Description                                                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| **IV Skew**              | Relative difference between 25-delta put and call implied volatility normalized by ATM IV |
-| **IV Kurtosis**          | Measure of volatility smile curvature using 10-delta options                              |
-| **OTM/ATM Volume Ratio** | Ratio of weighted OTM option volume relative to ATM volume                                |
-| **Liquidity**            | Relative bid-ask spread for ATM options                                                   |
-| **IV Event Rank**        | Relative rank of ATM implied volatility compared to previous earnings events              |
-| **Volume Event Rank**    | Relative rank of ATM option volume compared to previous events                            |
-| **Net Gamma**            | Net gamma exposure scaled by market capitalization                                        |
-| **Historical Move**      | Median historical stock move across the previous five earnings cycles                     |
+| Variable | Description |
+|------|------|
+| `timestamp` | Four trading days before earnings |
+| `iv_skew` | Relative difference between 25-delta put and call IV |
+| `iv_kurtosis` | Volatility smile curvature using 10-delta options |
+| `otm_atm_volume_ratio` | Weighted OTM option volume relative to ATM volume |
+| `liquidity` | Relative bid–ask spread for ATM options |
+| `iv_event_rank` | Rank of ATM IV vs previous earnings events |
+| `volume_event_rank` | Rank of ATM option volume vs previous events |
+| `net_gamma` | Net gamma exposure scaled by market cap |
+| `hist_move` | Median stock move over previous earnings cycles |
+| `ticker` | Stock ticker |
 
 All variables are calculated **four trading days before earnings announcements**.
 
 ---
 
-# Notes
+# Configuration
 
-The code suppresses warnings related to:
+The pipeline uses a YAML configuration file:
 
-* `FutureWarning`
-* `SettingWithCopyWarning`
+```
 
-### Options data must include fields such as:
+configs/default.yml
 
-* `delta`
-* `gamma`
-* `volume`
-* `implied_vol`
-* `open_interest`
-* `moneyness`
-* `earnings_date`
-* `timestamp`
+````
 
-### Stock data must include:
+Example:
 
-* `date`
-* `close`
+```yaml
+paths:
+  options_dir: data/raw/options_data
+  stocks_dir: data/raw/stock_daily
+  output_file: data/processed/variables_df.csv
+````
 
 ---
 
-# Requirements
+# Environment Setup
 
-Dependencies are listed in:
+## 1. Create a Conda environment
 
+```bash
+conda create -n options-env python=3.10
+conda activate options-env
 ```
-requirements.txt
+
+---
+
+## 2. Install dependencies
+
+```bash
+pip install -r requirements.txt
 ```
 
 Typical dependencies include:
@@ -208,5 +230,141 @@ Typical dependencies include:
 * pandas
 * numpy
 * pandas-market-calendars
+* pyyaml
+
+---
+
+# Running the Pipeline
+
+### Option 1 — Direct Python execution
+
+```bash
+PYTHONPATH=src python -m options_dataset_generator.main
+```
+
+---
+
+### Option 2 — Using the provided script
+
+```bash
+./scripts/run_pipeline.sh
+```
+
+---
+
+# Execution Flow
+
+The pipeline performs the following steps:
+
+1. Discover tickers from the options data directory
+2. Load options and stock datasets
+3. Preprocess timestamps and trading-day offsets
+4. Compute variables for each ticker
+5. Merge all variable datasets
+6. Save the final dataset
+
+---
+
+# Variables Overview
+
+## IV Skew
+
+Measures the relative difference between **25-delta put IV and call IV** normalized by ATM IV.
+
+Indicates the market's **downside vs upside volatility pricing**.
+
+---
+
+## IV Kurtosis
+
+Measures **smile curvature** using 10-delta options.
+
+Captures the **tail heaviness of the volatility surface**.
+
+---
+
+## OTM / ATM Volume Ratio
+
+Weighted OTM option volume relative to ATM volume.
+
+Used to detect **tail hedging demand** or speculative activity.
+
+---
+
+## Liquidity
+
+Relative bid–ask spread of ATM options.
+
+Proxy for **market liquidity conditions**.
+
+---
+
+## IV Event Rank
+
+Ranks current ATM implied volatility relative to the previous **five earnings events**.
+
+Shows whether the market is pricing an **unusually high or low move**.
+
+---
+
+## Volume Event Rank
+
+Ranks ATM option volume relative to previous earnings cycles.
+
+Used to detect **unusual options activity**.
+
+---
+
+## Net Gamma
+
+Net gamma exposure of the options surface:
 
 ```
+GEX = gamma × underlying_price² × open_interest
+```
+
+Net gamma:
+
+```
+-(GEX_calls − GEX_puts) / market_cap
+```
+
+Represents dealer **gamma positioning around earnings**.
+
+---
+
+## Historical Move
+
+Median stock return from **four days before earnings until option expiration** over the previous five earnings cycles.
+
+Serves as a **historical realized move benchmark**.
+
+---
+
+# Development Notes
+
+Key design principles:
+
+* modular architecture
+* separation of concerns
+* reusable domain logic
+* configuration-driven pipeline
+
+---
+
+# Future Improvements
+
+Potential enhancements:
+
+* dataset validation layer
+* unit tests for variable calculations
+* parquet output support
+* parallel ticker processing
+* experiment tracking for research workflows
+
+---
+
+# License
+
+Internal research use.
+
